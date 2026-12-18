@@ -1,3 +1,5 @@
+-- Original Libary made by xTheAlex14#3200
+
 local Library = {}
 local Objects = {Background = {}, GrayContrast = {}, DarkContrast = {}, TextColor = {}, SectionContrast = {}, DropDownListContrast = {}, CharcoalContrast = {}}
 
