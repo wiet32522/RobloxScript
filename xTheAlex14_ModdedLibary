@@ -354,6 +354,17 @@ function Library:CreateMain(Options)
 				Section.SectionName.Text = Text
 			end
 
+			function Section:ClearControls()
+				local oldHeight = math.max(0, Section.Container.Size.Y.Offset - 35)
+				for _, child in ipairs(Section.Container:GetChildren()) do
+					if child ~= Section.SectionName and child ~= Section.SectionPadding and child ~= Section.SectionLayout then
+						child:Destroy()
+					end
+				end
+				Section.Container.Size = UDim2.new(Section.Container.Size.X.Scale, Section.Container.Size.X.Offset, 0, 35)
+				Category.Container.CanvasSize = UDim2.new(Category.Container.CanvasSize.X.Scale, Category.Container.CanvasSize.X.Offset, 0, math.max(15, Category.Container.CanvasSize.Y.Offset - oldHeight))
+			end
+
 			Category.Container.CanvasSize = Category.Container.CanvasSize + UDim2.new(0, 0, 0, 50)
 
 			function Section:Create(Type, Name, CallBack, Options)
