@@ -754,7 +754,7 @@ function Library:CreateMain(Options)
 						Size = UDim2.new(0.920000017, 0, 0, 23),
 						Font = Enum.Font.GothamBold,
 						PlaceholderText = PlaceHolderText or "Text",
-						Text = "",
+						Text = Options and Options.default and tostring(Options.default) or "",
 						TextColor3 = Themes.TextColor,
 						TextSize = 14.000,
 						TextWrapped = true,
@@ -762,6 +762,10 @@ function Library:CreateMain(Options)
 					})
 
 					table.insert(Objects.TextColor, Interactables.ActualTextBox)
+
+					function Interactables:SetText(value)
+						Interactables.ActualTextBox.Text = tostring(value or "")
+					end
 
 					Interactables.ActualTextBox.FocusLost:Connect(function()
 						Text = Interactables.ActualTextBox.Text
