@@ -1,1 +1,7 @@
+local id = game.PlaceId
 
+if id == 5865858426 then -- Retail Tycoon 2
+    loadstring(game:HttpGet("URL"))()
+elseif id == 67 then
+    loadstring(game:HttpGet("URL"))()
+end
