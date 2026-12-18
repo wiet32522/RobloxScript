@@ -52,7 +52,6 @@ function Library:CreateMain(Options)
 
 	table.insert(Objects.Background, Main.Motherframe)
 
-	-- Drag is not made by me
 
 	local dragInput
 	local dragStart
@@ -643,35 +642,31 @@ function Library:CreateMain(Options)
 
 					table.insert(Objects.TextColor, Interactables.ToggleShow)
 
-					if Options then 
-						if Options.default then 
-							State = true 
-							TS:Create(Interactables.ToggleShow, TweenInfo.new(0.1), {
-								Position = UDim2.new(0.53, 0, 0.115, 0)
-							}):Play()
-							if CallBack then 
-								CallBack(State)
-							end
+					function Interactables:SetState(value, silent)
+						value = not not value
+						if State == value then
+							return State
 						end
+						State = value
+						TS:Create(Interactables.ToggleShow, TweenInfo.new(0.1), {
+							Position = State and UDim2.new(0.53, 0, 0.115, 0) or UDim2.new(0.036, 0, 0.115, 0)
+						}):Play()
+						if CallBack and not silent then
+							CallBack(State)
+						end
+						return State
+					end
+
+					function Interactables:GetState()
+						return State
+					end
+
+					if Options and Options.default then
+						Interactables:SetState(true)
 					end
 
 					Interactables.Toggle.MouseButton1Click:Connect(function()
-						State = not State 
-
-						if State then 
-							TS:Create(Interactables.ToggleShow, TweenInfo.new(0.1), {
-								Position = UDim2.new(0.53, 0, 0.115, 0)
-							}):Play()
-						else
-							TS:Create(Interactables.ToggleShow, TweenInfo.new(0.1), {
-								Position = UDim2.new(0.036, 0, 0.115, 0)
-							}):Play()
-						end
-
-						if CallBack then 
-							CallBack(State)
-						end
-
+						Interactables:SetState(not State)
 					end)
 
 					Section.Container.Size = Section.Container.Size + UDim2.new(0, 0, 0, 45)
@@ -875,16 +870,21 @@ function Library:CreateMain(Options)
 
 					table.insert(Objects.CharcoalContrast, Interactables.KeyBindButton)
 
+					if Options and Options.toggle then
+						Interactables.KeyBindButton.Position = UDim2.new(1, -132, 0, 4)
+						Interactables.KeyBindButton.Size = UDim2.new(0, 64, 0, 26)
+					end
+
 					Interactables.KeyBindKey = Library:Create("TextLabel", {
 						BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 						BackgroundTransparency = 1.000,
 						BorderSizePixel = 0,
-						Position = UDim2.new(0.64, -30, 0, 0),
-						Size = UDim2.new(0, 30, 1, 0),
+						Position = Options and Options.toggle and UDim2.new(0, 0, 0, 0) or UDim2.new(0.64, -30, 0, 0),
+						Size = Options and Options.toggle and UDim2.new(1, 0, 1, 0) or UDim2.new(0, 30, 1, 0),
 						Font = Enum.Font.GothamBold,
 						Text = "None",
 						TextColor3 = Themes.TextColor,
-						TextSize = 18.000,
+						TextSize = Options and Options.toggle and 14 or 18.000,
 					})
 
 					table.insert(Objects.TextColor, Interactables.KeyBindKey)
@@ -929,8 +929,14 @@ function Library:CreateMain(Options)
 					end)
 
 					inputconnection = game:GetService("UserInputService").InputBegan:Connect(function(i, GPE)
-						if bind and i.KeyCode == bind and not GPE and not connection then
-							if CallBack and not changing then
+						if bind and i.KeyCode == bind and not GPE and not connection and not changing then
+							if Options and Options.toggle then
+								local toggle = Options.toggle
+								if type(toggle) == "table" and toggle.SetState and toggle.GetState then
+									toggle:SetState(not toggle:GetState())
+								end
+							end
+							if CallBack then
 								CallBack(i.KeyCode)
 							end
 						end
@@ -949,16 +955,17 @@ function Library:CreateMain(Options)
 						end 
 					end)
 
-					Section.Container.Size = Section.Container.Size + UDim2.new(0, 0, 0, 45)
-					Category.Container.CanvasSize = Category.Container.CanvasSize + UDim2.new(0, 0, 0, 45)
-
-					Interactables.KeyBindBox.Parent = Section.Container
-
-					Interactables.KeyBindName.Parent = Interactables.KeyBindBox
-
-					Interactables.KeyBindButton.Parent = Interactables.KeyBindBox
-
-					Interactables.KeyBindKey.Parent = Interactables.KeyBindButton
+					if Options and Options.toggle and type(Options.toggle) == "table" and Options.toggle.Toggle then
+						Interactables.KeyBindButton.Parent = Options.toggle.Toggle
+						Interactables.KeyBindKey.Parent = Interactables.KeyBindButton
+					else
+						Section.Container.Size = Section.Container.Size + UDim2.new(0, 0, 0, 45)
+						Category.Container.CanvasSize = Category.Container.CanvasSize + UDim2.new(0, 0, 0, 45)
+						Interactables.KeyBindBox.Parent = Section.Container
+						Interactables.KeyBindName.Parent = Interactables.KeyBindBox
+						Interactables.KeyBindButton.Parent = Interactables.KeyBindBox
+						Interactables.KeyBindKey.Parent = Interactables.KeyBindButton
+					end
 
 				elseif Type:lower() == "dropdown" then 
 					if Options and not Options.search then
