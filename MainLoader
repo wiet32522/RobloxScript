@@ -1,10 +1,7 @@
-local games = {
-    [5865858426] = "https://raw.githubusercontent.com/wiet32522/RobloxScript/refs/heads/main/RetailTycoon2",
-    [115903978623312] = "https://raw.githubusercontent.com/wiet32522/Scripts/refs/heads/main/Edenville"
-}
+local id = game.PlaceId
 
-local url = games[game.PlaceId]
-
-if url then
-    loadstring(game:HttpGet(url))()
+if id == 5865858426 then -- Retail Tycoon 2
+    loadstring(game:HttpGet("https://raw.githubusercontent.com/wiet32522/RobloxScript/refs/heads/main/RetailTycoon2"))()
+elseif id == 0 then
+    loadstring(game:HttpGet(""))()
 end
