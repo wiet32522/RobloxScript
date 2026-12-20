@@ -2,6 +2,6 @@ local id = game.PlaceId
 
 if id == 5865858426 then -- Retail Tycoon 2
     loadstring(game:HttpGet("https://raw.githubusercontent.com/wiet32522/RobloxScript/refs/heads/main/RetailTycoon2"))()
-elseif id == 1 then
-    loadstring(game:HttpGet(""))()
+elseif id == 0 then
+    loadstring(game:HttpGet("https://raw.githubusercontent.com/wiet32522/RobloxScript/refs/heads/main/"))()
 end
