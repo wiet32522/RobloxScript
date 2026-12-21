@@ -8,7 +8,7 @@ local games = {
     [84780374286597] = "https://cdn.luaprotect.dev/u/9f3a12/JoZU01Cfta7rdvCT",
     [127077458902864] = "https://cdn.luaprotect.dev/u/9f3a12/JoZU01Cfta7rdvCT",
     [138940708178498] = "https://cdn.luaprotect.dev/u/9f3a12/JoZU01Cfta7rdvCT",
-    [103217939225558] = "https://cdn.luaprotect.dev/u/9f3a12/JoZU01Cfta7rdvCT" - Baddies
+    [103217939225558] = "https://cdn.luaprotect.dev/u/9f3a12/JoZU01Cfta7rdvCT" -- Baddies
 }
 
 local url = games[game.PlaceId]
