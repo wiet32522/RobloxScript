@@ -16,7 +16,7 @@ local url = games[game.PlaceId]
 if url then
     game:GetService("StarterGui"):SetCore("SendNotification", {
         Title = "Loader",
-        Text = "It can take up to 30 seconds to load.",
+        Text = "It can take up to 30 seconds to load the script.",
         Duration = 5
     })
 
