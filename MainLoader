@@ -1,5 +1,5 @@
 local games = {
-    [5865858426] = "https://cdn.luaprotect.dev/u/9f3a12/IBU9JghSWcSx4OsM", -- Retail Tycoon 2
+    [5865858426] = "https://cdn.luaprotect.dev/u/9f3a12/IBU9JghSWcSx4OsM", -- Retail Tycoon2
     [11158043705] = "https://cdn.luaprotect.dev/u/9f3a12/JoZU01Cfta7rdvCT", -- Baddies
     [112564920810158] = "https://cdn.luaprotect.dev/u/9f3a12/JoZU01Cfta7rdvCT",
     [87868857007174] = "https://cdn.luaprotect.dev/u/9f3a12/JoZU01Cfta7rdvCT",
@@ -16,7 +16,7 @@ local url = games[game.PlaceId]
 if url then
     game:GetService("StarterGui"):SetCore("SendNotification", {
         Title = "Loader",
-        Text = "Loading...",
+        Text = "It can take up to 30 seconds to load.",
         Duration = 5
     })
 
@@ -24,11 +24,5 @@ if url then
         local success = pcall(function()
             loadstring(game:HttpGet(url))()
         end)
-
-        game:GetService("StarterGui"):SetCore("SendNotification", {
-            Title = "Loader",
-            Text = success and "Loaded!" or "Failed to load!",
-            Duration = 5
-        })
     end)
 end
