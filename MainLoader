@@ -1,6 +1,6 @@
 local games = {
-    [5865858426] = "https://cdn.luaprotect.dev/u/9f3a12/IBU9JghSWcSx4OsM", -- RetailTycoon2
-    [11158043705] = "https://cdn.luaprotect.dev/u/9f3a12/JoZU01Cfta7rdvCT", -- Baddies>
+    [5865858426] = "https://cdn.luaprotect.dev/u/9f3a12/IBU9JghSWcSx4OsM", -- Retail Tycoon 2
+    [11158043705] = "https://cdn.luaprotect.dev/u/9f3a12/JoZU01Cfta7rdvCT", -- Baddies
     [112564920810158] = "https://cdn.luaprotect.dev/u/9f3a12/JoZU01Cfta7rdvCT",
     [87868857007174] = "https://cdn.luaprotect.dev/u/9f3a12/JoZU01Cfta7rdvCT",
     [93481552663411] = "https://cdn.luaprotect.dev/u/9f3a12/JoZU01Cfta7rdvCT",
@@ -8,11 +8,27 @@ local games = {
     [84780374286597] = "https://cdn.luaprotect.dev/u/9f3a12/JoZU01Cfta7rdvCT",
     [127077458902864] = "https://cdn.luaprotect.dev/u/9f3a12/JoZU01Cfta7rdvCT",
     [138940708178498] = "https://cdn.luaprotect.dev/u/9f3a12/JoZU01Cfta7rdvCT",
-    [103217939225558] = "https://cdn.luaprotect.dev/u/9f3a12/JoZU01Cfta7rdvCT" -- Baddies>
+    [103217939225558] = "https://cdn.luaprotect.dev/u/9f3a12/JoZU01Cfta7rdvCT" - Baddies
 }
 
 local url = games[game.PlaceId]
 
 if url then
-    loadstring(game:HttpGet(url))()
+    game:GetService("StarterGui"):SetCore("SendNotification", {
+        Title = "Loader",
+        Text = "Loading...",
+        Duration = 5
+    })
+
+    task.spawn(function()
+        local success = pcall(function()
+            loadstring(game:HttpGet(url))()
+        end)
+
+        game:GetService("StarterGui"):SetCore("SendNotification", {
+            Title = "Loader",
+            Text = success and "Loaded!" or "Failed to load!",
+            Duration = 5
+        })
+    end)
 end
