@@ -13,17 +13,27 @@ local games = {
 }
 
 local url = games[game.PlaceId]
+if not url then return end
 
-if url then
-    game:GetService("StarterGui"):SetCore("SendNotification", {
-        Title = "Loader",
-        Text = "It can take up to 30 seconds to load the script.",
-        Duration = 5
-    })
-
-    task.spawn(function()
-        local success = pcall(function()
-            loadstring(game:HttpGet(url))()
-        end)
-    end)
+local LP = game:GetService("Players").LocalPlayer
+if not game:IsLoaded() then
+    local t = 0
+    while not game:IsLoaded() and t < 60 do
+        task.wait(0.25)
+        t += 0.25
+    end
+    if not game:IsLoaded() then pcall(function() game.Loaded:Wait() end) end
 end
+
+game:GetService("StarterGui"):SetCore("SendNotification", {
+    Title = "Loader",
+    Text = "It can take up to 30 seconds to load the script.",
+    Duration = 5
+})
+
+task.spawn(function()
+    local ok, err = pcall(function()
+        loadstring(game:HttpGet(url))()
+    end)
+    if not ok then warn("[loader]", err) end
+end)
