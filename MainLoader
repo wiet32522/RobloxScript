@@ -25,11 +25,19 @@ if not game:IsLoaded() then
     if not game:IsLoaded() then pcall(function() game.Loaded:Wait() end) end
 end
 
-game:GetService("StarterGui"):SetCore("SendNotification", {
-    Title = "Loader",
-    Text = "It can take up to 30 seconds to load the script.",
-    Duration = 5
-})
+if game.PlaceId == 79393329652220 then
+    game:GetService("StarterGui"):SetCore("SendNotification", {
+        Title = "Defusal",
+        Text = "Use this script at your own Risk (Silent Aim FOV Multi bullet Hit can get you banned if you overuse it).",
+        Duration = 8
+    })
+else
+    game:GetService("StarterGui"):SetCore("SendNotification", {
+        Title = "Loader",
+        Text = "It can take up to 30 seconds to load the script.",
+        Duration = 5
+    })
+end
 
 task.spawn(function()
     local ok, err = pcall(function()
