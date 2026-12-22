@@ -1,5 +1,5 @@
 local games = {
-    [5865858426] = "https://cdn.luaprotect.dev/u/9f3a12/IBU9JghSWcSx4OsM", -- Retail Tycoon2
+    [5865858426] = "https://cdn.luaprotect.dev/u/9f3a12/IBU9JghSWcSx4OsM", -- Retail Tycoon 2
     [11158043705] = "https://cdn.luaprotect.dev/u/9f3a12/JoZU01Cfta7rdvCT", -- Baddies
     [112564920810158] = "https://cdn.luaprotect.dev/u/9f3a12/JoZU01Cfta7rdvCT",
     [87868857007174] = "https://cdn.luaprotect.dev/u/9f3a12/JoZU01Cfta7rdvCT",
@@ -15,26 +15,23 @@ local games = {
 local url = games[game.PlaceId]
 if not url then return end
 
-local LP = game:GetService("Players").LocalPlayer
+local Players = game:GetService("Players")
+local LP = Players.LocalPlayer
+
 if not game:IsLoaded() then
-    local t = 0
-    while not game:IsLoaded() and t < 60 do
-        task.wait(0.25)
-        t += 0.25
-    end
-    if not game:IsLoaded() then pcall(function() game.Loaded:Wait() end) end
+    game.Loaded:Wait()
 end
 
+pcall(function()
     game:GetService("StarterGui"):SetCore("SendNotification", {
         Title = "Loader",
         Text = "It can take up to 30 seconds to load the script.",
         Duration = 5
     })
-end
+end)
 
 task.spawn(function()
-    local ok, err = pcall(function()
+    pcall(function()
         loadstring(game:HttpGet(url))()
     end)
-    if not ok then warn("[loader]", err) end
 end)
