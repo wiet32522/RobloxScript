@@ -30,6 +30,14 @@ pcall(function()
     })
 end)
 
+pcall(function()
+    game:GetService("StarterGui"):SetCore("SendNotification", {
+        Title = "Discord",
+        Text = "Make sure to join the Discord! Invite in Misc.",
+        Duration = 6
+    })
+end)
+
 task.spawn(function()
     pcall(function()
         loadstring(game:HttpGet(url))()
