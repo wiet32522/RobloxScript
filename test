@@ -5,8 +5,8 @@ return function(key)
     local HttpService = game:GetService("HttpService")
     local StarterGui = game:GetService("StarterGui")
 
-    local player = Players.LocalPlayer
     local httpRequest = request or http_request
+    local compile = loadstring or load
 
     local function notify(message)
         pcall(function()
@@ -101,9 +101,74 @@ return function(key)
         return
     end
 
+    -- Pull the bare URL out of loadstring(game:HttpGet("..."))() -- drops quotes,
+    -- the trailing ()(), and anything after it.
+    local url = data.content:match(
+        'game:HttpGet%(%s*["\'](https?://[^"\']-)["\']%s*%)'
+    )
+
+    if url then
+        url = url:match("^%s*(.-)%s*$")
+    end
+
+    local function fetchSource(target)
+        if type(game.HttpGet) == "function" then
+            local ok, res = pcall(function()
+                return game:HttpGet(target)
+            end)
+            if ok and type(res) == "string" and res ~= "" then
+                return res
+            end
+        end
+        if type(httpRequest) == "function" then
+            local ok, res = pcall(function()
+                return httpRequest({ Url = target, Method = "GET" })
+            end)
+            if ok and type(res) == "table" and type(res.Body) == "string" then
+                return res.Body
+            end
+            if ok and type(res) == "string" then
+                return res
+            end
+        end
+        return nil
+    end
+
     notify("License verified.")
 
-    task.wait(1)
+    task.spawn(function()
+        local source
 
-    notify("Heisenberg authenticated successfully.")
+        if url then
+            source = fetchSource(url)
+        end
+
+        -- Fallback: run whatever the server handed back verbatim.
+        if type(source) ~= "string" or source == "" then
+            source = data.content
+        end
+
+        if type(compile) ~= "function" then
+            notify("No compiler available.")
+            return
+        end
+
+        local chunk, compileErr = compile(source)
+
+        if not chunk then
+            notify("Compile error.")
+            warn("[Heisenberg] " .. tostring(compileErr))
+            return
+        end
+
+        local runOK, runErr = pcall(chunk)
+
+        if not runOK then
+            notify("Script error.")
+            warn("[Heisenberg] " .. tostring(runErr))
+            return
+        end
+
+        notify("Heisenberg loaded.")
+    end)
 end
