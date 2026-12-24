@@ -71,15 +71,8 @@ return function(key)
         return
     end
 
-    local body = response.Body
-
-    if type(body) ~= "string" or body == "" then
-        notify("Empty server response.")
-        return
-    end
-
     local decodeOK, data = pcall(function()
-        return HttpService:JSONDecode(body)
+        return HttpService:JSONDecode(response.Body)
     end)
 
     if not decodeOK or type(data) ~= "table" then
@@ -95,7 +88,7 @@ return function(key)
     local content = data.content
 
     if type(content) ~= "string" or content == "" then
-        notify("No script was returned by the server.")
+        notify("No script returned.")
         return
     end
 
@@ -103,9 +96,7 @@ return function(key)
 
     task.wait(1)
 
-    local compileOK, compiled = pcall(function()
-        return loadstring(content)
-    end)
+    local compileOK, compiled = pcall(loadstring, content)
 
     if not compileOK or type(compiled) ~= "function" then
         notify("Failed to compile Heisenberg.")
@@ -117,7 +108,7 @@ return function(key)
     local executeOK, executeError = pcall(compiled)
 
     if not executeOK then
-        warn("[Heisenberg] Execution error:", executeError)
+        warn("[Heisenberg]", executeError)
         notify("Heisenberg encountered an execution error.")
     end
 end
