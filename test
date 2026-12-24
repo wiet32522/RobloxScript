@@ -1,49 +1,118 @@
-local AUTH_URL = "https://voidus-auth.emanuelnistor11.workers.dev/demo"
 
-local Players = game:GetService("Players")
-local HttpService = game:GetService("HttpService")
+return function(key)
+    local AUTH_URL = "https://voidus-auth.emanuelnistor11.workers.dev/demo"
 
-local player = Players.LocalPlayer
-local httpRequest = request or http_request
+    local Players = game:GetService("Players")
+    local HttpService = game:GetService("HttpService")
+    local StarterGui = game:GetService("StarterGui")
 
-local key = ...
+    local player = Players.LocalPlayer
+    local httpRequest = request or http_request
 
-if type(key) ~= "string" or key == "" then
-    return
+    local function notify(message)
+        pcall(function()
+            StarterGui:SetCore("SendNotification", {
+                Title = "Heisenberg",
+                Text = message,
+                Duration = 6
+            })
+        end)
+    end
+
+    if type(key) ~= "string" or key == "" then
+        notify("Invalid license key.")
+        return
+    end
+
+    if not httpRequest or type(gethwid) ~= "function" then
+        notify("Required functions unavailable.")
+        return
+    end
+
+    local idOK, deviceID = pcall(gethwid)
+
+    if not idOK or type(deviceID) ~= "string" or #deviceID ~= 128 then
+        notify("Device identification failed.")
+        return
+    end
+
+    notify("Authenticating Heisenberg...")
+
+    local requestOK, response = pcall(httpRequest, {
+        Url = AUTH_URL,
+        Method = "POST",
+        Headers = {
+            ["Authorization"] = "Bearer " .. key,
+            ["X-Device-ID"] = deviceID
+        }
+    })
+
+    key = nil
+
+    if not requestOK or type(response) ~= "table" then
+        notify("Connection failed.")
+        return
+    end
+
+    local statusCode = tonumber(response.StatusCode or response.Status)
+
+    if statusCode == 401 then
+        notify("Invalid or expired license.")
+        return
+    end
+
+    if statusCode == 429 then
+        notify("Too many attempts. Try again later.")
+        return
+    end
+
+    if statusCode ~= 200 then
+        notify("Authentication server unavailable.")
+        return
+    end
+
+    local body = response.Body
+
+    if type(body) ~= "string" or body == "" then
+        notify("Empty server response.")
+        return
+    end
+
+    local decodeOK, data = pcall(function()
+        return HttpService:JSONDecode(body)
+    end)
+
+    if not decodeOK or type(data) ~= "table" then
+        notify("Invalid server response.")
+        return
+    end
+
+    if data.valid ~= true then
+        notify("Authentication rejected.")
+        return
+    end
+
+    if type(data.content) ~= "string" or data.content == "" then
+        notify("No script was returned by the server.")
+        return
+    end
+
+    notify("License verified. Loading Heisenberg...")
+
+    task.wait(1)
+
+    local compileOK, compiled = pcall(loadstring, data.content)
+
+    if not compileOK or type(compiled) ~= "function" then
+        notify("Failed to compile Heisenberg.")
+        return
+    end
+
+    notify("Heisenberg loaded. This may take 10+ seconds.")
+
+    local executeOK = pcall(compiled)
+
+    if not executeOK then
+        notify("Heisenberg encountered an execution error.")
+    end
 end
-
-if not httpRequest or type(gethwid) ~= "function" then
-    return
-end
-
-local success, deviceID = pcall(gethwid)
-
-if not success or type(deviceID) ~= "string" or #deviceID ~= 128 then
-    return
-end
-
-local success, response = pcall(httpRequest, {
-    Url = AUTH_URL,
-    Method = "POST",
-    Headers = {
-        ["Authorization"] = "Bearer " .. key,
-        ["X-Device-ID"] = deviceID
-    }
-})
-
-if not success or type(response) ~= "table" then
-    return
-end
-
-if tonumber(response.StatusCode or response.Status) ~= 200 then
-    return
-end
-
-local decoded, data = pcall(function()
-    return HttpService:JSONDecode(response.Body)
-end)
-
-if not decoded or type(data) ~= "table" or data.valid ~= true then
-    return
-end
-
