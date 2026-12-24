@@ -8,6 +8,12 @@ return function(key)
     local licenseKey = key
     local compile = loadstring or load
 
+    local function log(...)
+        local parts = {}
+        for i = 1, select("#", ...) do parts[#parts + 1] = tostring(select(i, ...)) end
+        print("[Heisenberg] " .. table.concat(parts, " "))
+    end
+
     local function notify(message)
         pcall(function()
             StarterGui:SetCore("SendNotification", {
@@ -16,10 +22,14 @@ return function(key)
         end)
     end
 
-    local function log(...)
-        local parts = {}
-        for i = 1, select("#", ...) do parts[#parts + 1] = tostring(select(i, ...)) end
-        warn("[Heisenberg] " .. table.concat(parts, " "))
+    print("[Heisenberg] ===== start =====")
+    log("received key:", licenseKey)
+    log("key length:", type(licenseKey) == "string" and #licenseKey or "n/a")
+
+    if type(licenseKey) ~= "string" or licenseKey == "" then
+        log("FAIL: key empty or not a string")
+        notify("Invalid license key.")
+        return
     end
 
     -- ---- stable 128-char device ID -------------------------------------
@@ -42,18 +52,27 @@ return function(key)
     end
 
     local realHwid = gethwid
+    log("gethwid type:", type(realHwid))
+
+    if type(realHwid) == "function" then
+        local probeOK, probeVal = pcall(realHwid)
+        log("raw gethwid ok:", probeOK, "len:", probeOK and type(probeVal) == "string" and #probeVal or "n/a")
+    end
+
     local env = type(getgenv) == "function" and getgenv() or _G
 
     env.gethwid = function()
         local ok, raw = pcall(function() return realHwid() end)
         if not ok or type(raw) ~= "string" or raw == "" then
             raw = stableSeed()
+            log("gethwid fell back to client id")
         end
         return normalizeId(raw)
     end
 
     -- ---- HTTP backend shim ---------------------------------------------
     local function shimRequest(t)
+        log("using HttpService shim for", t.Method or "GET")
         local ok, res = pcall(function()
             return HttpService:RequestAsync({
                 Url = t.Url,
@@ -63,60 +82,76 @@ return function(key)
             })
         end)
         if not ok or type(res) ~= "table" then
+            log("shim error:", tostring(res))
             return { StatusCode = 0, Body = "" }
         end
         return { StatusCode = res.StatusCode, Body = res.Body or "" }
     end
 
     local backend = request or http_request
+    log("request:", type(request), "http_request:", type(http_request))
+
     if type(backend) ~= "function" then
+        log("no native request, installing shim")
         backend = shimRequest
+    else
+        log("using native request backend")
     end
 
     env.request = backend
     env.http_request = backend
 
-    log("hwid len", #gethwid(), "backend", backend == shimRequest and "shim" or "native")
+    local deviceID = gethwid()
+    log("device id:", deviceID)
+    log("device id length:", #deviceID)
 
     -- ---- auth -----------------------------------------------------------
-    local deviceID = gethwid()
+    log("sending to server:", AUTH_URL)
 
     local requestOK, response = pcall(function()
         return backend({
             Url = AUTH_URL,
             Method = "POST",
             Headers = {
-                ["Authorization"] = "Bearer " .. key,
+                ["Authorization"] = "Bearer " .. licenseKey,
                 ["X-Device-ID"] = deviceID
             }
         })
     end)
 
+    log("request returned, ok:", requestOK)
+
     if not requestOK or type(response) ~= "table" then
+        log("FAIL: request error:", tostring(response))
         notify("Connection failed.")
-        log("request error", tostring(response))
         return
     end
 
     local status = tonumber(response.StatusCode or response.Status)
-    log("auth status", status)
+    log("response status:", status)
+    log("response body:", tostring(response.Body):sub(1, 300))
 
-    if status == 401 then notify("Invalid or expired license.") return end
-    if status == 429 then notify("Too many attempts. Try again later.") return end
-    if status ~= 200 then notify("Authentication server unavailable.") return end
+    if status == 401 then log("FAIL: 401") notify("Invalid or expired license.") return end
+    if status == 429 then log("FAIL: 429") notify("Too many attempts. Try again later.") return end
+    if status ~= 200 then log("FAIL: non-200") notify("Authentication server unavailable.") return end
 
     local decodeOK, data = pcall(function()
         return HttpService:JSONDecode(tostring(response.Body))
     end)
 
+    log("decoded ok:", decodeOK, "valid:", type(data) == "table" and tostring(data.valid) or "n/a")
+
     if not decodeOK or type(data) ~= "table" or data.valid ~= true then
+        log("FAIL: rejected payload")
         notify("Authentication rejected.")
-        log("decode", tostring(data))
         return
     end
 
     local url = data.content:match('game:HttpGet%(%s*["\'](https?://[^"\']-)["\']%s*%)')
     local source = url and url:match("^%s*(.-)%s*$")
+
+    log("payload url:", source or "none extracted")
+    log("content:", tostring(data.content):sub(0, 200))
 
     notify("License verified.")
 
@@ -124,33 +159,46 @@ return function(key)
         local body
 
         if source then
+            log("fetching payload from cdn")
             local ok, fetched = pcall(function()
                 return game:HttpGetAsync(source)
             end)
+            log("fetch ok:", ok, "len:", ok and type(fetched) == "string" and #fetched or "n/a")
+
             if ok and type(fetched) == "string" and #fetched > 20 then
                 body = fetched
+                log("payload head:", fetched:sub(1, 120))
+            else
+                log("payload unusable:", tostring(fetched):sub(1, 200))
             end
         end
 
         if not body then
-            log("fetch failed, running content verbatim")
+            log("falling back to raw content")
             body = data.content
         end
 
+        log("compiling", #body, "bytes")
         local chunk, err = compile(body)
+
         if not chunk then
+            log("FAIL: compile:", tostring(err))
             notify("Compile error.")
-            log("compile", tostring(err))
             return
         end
 
+        log("executing payload with key")
+        local started = os.clock()
         local ranOK, runErr = pcall(chunk, licenseKey)
+        log("payload returned in", os.clock() - started, "s, ok:", ranOK)
+
         if not ranOK then
+            log("FAIL: run:", tostring(runErr))
             notify("Script error.")
-            log("run", tostring(runErr))
             return
         end
 
+        log("===== done =====")
         notify("Heisenberg loaded.")
     end)
 end
