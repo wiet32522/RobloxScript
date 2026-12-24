@@ -1,214 +1,97 @@
+
 return function(key)
     local AUTH_URL = "https://voidus-auth.emanuelnistor11.workers.dev/demo"
 
     local HttpService = game:GetService("HttpService")
     local StarterGui = game:GetService("StarterGui")
-    local Players = game:GetService("Players")
 
-    local licenseKey = key
-    local compile = loadstring or load
-
-    local function log(...)
-        local parts = {}
-        for i = 1, select("#", ...) do parts[#parts + 1] = tostring(select(i, ...)) end
-        print("[Heisenberg] " .. table.concat(parts, " "))
+    local function log(message)
+        print("[Heisenberg] " .. tostring(message))
     end
 
     local function notify(message)
         pcall(function()
             StarterGui:SetCore("SendNotification", {
-                Title = "Heisenberg", Text = message, Duration = 5
+                Title = "Heisenberg",
+                Text = message,
+                Duration = 5
             })
         end)
     end
 
-    print("[Heisenberg] ===== start =====")
-    log("received key:", licenseKey)
-    log("key length:", type(licenseKey) == "string" and #licenseKey or "n/a")
+    log("Starting authentication")
 
-    if type(licenseKey) ~= "string" or licenseKey == "" then
-        log("FAIL: key empty or not a string")
+    -- Validate key
+    if type(key) ~= "string" or key == "" then
+        log("Invalid key argument")
         notify("Invalid license key.")
         return
     end
 
-    -- ---- stable 128-char device ID -------------------------------------
-    local function stableSeed()
-        local ok, clientId = pcall(function()
-            return game:GetService("RbxAnalyticsService"):GetClientId()
-        end)
-        if ok and type(clientId) == "string" and clientId ~= "" then
-            return clientId
-        end
-        local player = Players.LocalPlayer
-        return player and tostring(player.UserId) or "unknown"
-    end
-
-    local function normalizeId(raw)
-        local cleaned = tostring(raw or ""):gsub("[^%w]", "")
-        if cleaned == "" then cleaned = stableSeed() end
-        while #cleaned < 128 do cleaned = cleaned .. cleaned end
-        return cleaned:sub(1, 128)
-    end
-
-    local realHwid = gethwid
-    log("gethwid type:", type(realHwid))
-
-    if type(realHwid) == "function" then
-        local probeOK, probeVal = pcall(realHwid)
-        log("raw gethwid ok:", probeOK, "len:", probeOK and type(probeVal) == "string" and #probeVal or "n/a")
-    end
-
-    local env = type(getgenv) == "function" and getgenv() or _G
-
-    env.gethwid = function()
-        local ok, raw = pcall(function() return realHwid() end)
-        if not ok or type(raw) ~= "string" or raw == "" then
-            raw = stableSeed()
-            log("gethwid fell back to client id")
-        end
-        return normalizeId(raw)
-    end
-
-    -- ---- HTTP backend shim ---------------------------------------------
-    local function shimRequest(t)
-        log("using HttpService shim for", t.Method or "GET")
-        local ok, res = pcall(function()
-            return HttpService:RequestAsync({
-                Url = t.Url,
-                Method = t.Method or "GET",
-                Headers = t.Headers,
-                Body = t.Body
-            })
-        end)
-        if not ok or type(res) ~= "table" then
-            log("shim error:", tostring(res))
-            return { StatusCode = 0, Body = "" }
-        end
-        return { StatusCode = res.StatusCode, Body = res.Body or "" }
-    end
-
+    -- HTTP backend
     local backend = request or http_request
-    log("request:", type(request), "http_request:", type(http_request))
 
     if type(backend) ~= "function" then
-        log("no native request, installing shim")
-        backend = shimRequest
-    else
-        log("using native request backend")
+        log("HTTP backend unavailable")
+        notify("HTTP backend unavailable.")
+        return
     end
 
-    env.request = backend
-    env.http_request = backend
-
-    local deviceID = gethwid()
-    log("device id:", deviceID)
-    log("device id length:", #deviceID)
-
-    -- ---- auth -----------------------------------------------------------
-    log("sending to server:", AUTH_URL)
-
+    -- Authentication request
     local requestOK, response = pcall(function()
         return backend({
             Url = AUTH_URL,
             Method = "POST",
             Headers = {
-                ["Authorization"] = "Bearer " .. licenseKey,
-                ["X-Device-ID"] = deviceID
+                ["Authorization"] = "Bearer " .. key
             }
         })
     end)
 
-    log("request returned, ok:", requestOK)
-
     if not requestOK or type(response) ~= "table" then
-        log("FAIL: request error:", tostring(response))
+        log("HTTP request failed")
         notify("Connection failed.")
         return
     end
 
+    -- Status handling
     local status = tonumber(response.StatusCode or response.Status)
-    log("response status:", status)
-    log("response body:", tostring(response.Body):sub(1, 300))
 
     if status == 401 then
-    log("Authentication failed: invalid license (401)")
-    notify("Invalid or expired license.")
-    return
-elseif status == 429 then
-    log("Authentication rate limited (429)")
-    notify("Too many attempts. Try again later.")
-    return
-elseif status ~= 200 then
-    log("Authentication server error:", status or "unknown")
-    notify("Authentication server unavailable.")
-    return
-end
+        log("Invalid or expired license")
+        notify("Invalid or expired license.")
+        return
+    elseif status == 429 then
+        log("Rate limited")
+        notify("Too many attempts. Try again later.")
+        return
+    elseif not status or status < 200 or status >= 300 then
+        log("HTTP error: " .. tostring(status))
+        notify("Authentication server unavailable.")
+        return
+    end
 
+    -- Decode response
     local decodeOK, data = pcall(function()
-        return HttpService:JSONDecode(tostring(response.Body))
+        return HttpService:JSONDecode(response.Body or "")
     end)
 
-    log("decoded ok:", decodeOK, "valid:", type(data) == "table" and tostring(data.valid) or "n/a")
+    if not decodeOK or type(data) ~= "table" then
+        log("Invalid JSON response")
+        notify("Invalid server response.")
+        return
+    end
 
-    if not decodeOK or type(data) ~= "table" or data.valid ~= true then
-        log("FAIL: rejected payload")
+    -- Validate authentication
+    if data.valid ~= true then
+        log("Authentication rejected")
         notify("Authentication rejected.")
         return
     end
 
-    local url = data.content:match('game:HttpGet%(%s*["\'](https?://[^"\']-)["\']%s*%)')
-    local source = url and url:match("^%s*(.-)%s*$")
-
-    log("payload url:", source or "none extracted")
-    log("content:", tostring(data.content):sub(0, 200))
-
+    log("License verified successfully")
     notify("License verified.")
 
-    task.spawn(function()
-        local body
-
-        if source then
-            log("fetching payload from cdn")
-            local ok, fetched = pcall(function()
-                return game:HttpGetAsync(source)
-            end)
-            log("fetch ok:", ok, "len:", ok and type(fetched) == "string" and #fetched or "n/a")
-
-            if ok and type(fetched) == "string" and #fetched > 20 then
-                body = fetched
-                log("payload head:", fetched:sub(1, 120))
-            else
-                log("payload unusable:", tostring(fetched):sub(1, 200))
-            end
-        end
-
-        if not body then
-            log("falling back to raw content")
-            body = data.content
-        end
-
-        log("compiling", #body, "bytes")
-        local chunk, err = compile(body)
-
-        if not chunk then
-            log("FAIL: compile:", tostring(err))
-            notify("Compile error.")
-            return
-        end
-
-        log("executing payload with key")
-        local started = os.clock()
-        local ranOK, runErr = pcall(chunk, licenseKey)
-        log("payload returned in", os.clock() - started, "s, ok:", ranOK)
-
-        if not ranOK then
-            log("FAIL: run:", tostring(runErr))
-            notify("Script error.")
-            return
-        end
-
-        log("===== done =====")
-        notify("Heisenberg loaded.")
-    end)
+    -- Authenticated response is available in data.
+    -- Keep payload execution separate from authentication.
 end
