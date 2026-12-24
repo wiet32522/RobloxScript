@@ -1,4 +1,8 @@
+warn("[Heisenberg] GitHub script loaded!")
+
 return function(key)
+    warn("[Heisenberg] Authentication function started!")
+
     local AUTH_URL = "https://voidus-auth.emanuelnistor11.workers.dev/demo"
 
     local Players = game:GetService("Players")
@@ -9,7 +13,7 @@ return function(key)
     local httpRequest = request or http_request
 
     local function log(message)
-        print("[Heisenberg Auth] " .. tostring(message))
+        warn("[Heisenberg Auth] " .. tostring(message))
     end
 
     local function notify(message)
@@ -22,71 +26,69 @@ return function(key)
         end)
     end
 
-    log("Authentication function started.")
+    log("Authentication started.")
 
     if type(key) ~= "string" or key == "" then
-        log("ERROR: Invalid key.")
+        log("Invalid license key.")
         notify("Invalid license key.")
         return
     end
 
-    if not httpRequest then
-        log("ERROR: HTTP request unavailable.")
-        notify("HTTP requests unavailable.")
+    if type(httpRequest) ~= "function" then
+        log("HTTP request unavailable.")
         return
     end
 
     if type(gethwid) ~= "function" then
-        log("ERROR: gethwid unavailable.")
-        notify("Device identification unavailable.")
+        log("gethwid unavailable.")
         return
     end
 
     local idOK, deviceID = pcall(gethwid)
 
     if not idOK or type(deviceID) ~= "string" or #deviceID ~= 128 then
-        log("ERROR: Invalid device ID.")
-        notify("Device identification failed.")
+        log("Invalid device ID.")
         return
     end
 
     log("Device ID acquired.")
-    log("Sending authentication request...")
+    log("Sending POST request...")
 
-    local requestOK, response = pcall(httpRequest, {
-        Url = AUTH_URL,
-        Method = "POST",
-        Headers = {
-            ["Authorization"] = "Bearer " .. key,
-            ["X-Device-ID"] = deviceID
-        }
-    })
+    local requestOK, response = pcall(function()
+        return httpRequest({
+            Url = AUTH_URL,
+            Method = "POST",
+            Headers = {
+                ["Authorization"] = "Bearer " .. key,
+                ["X-Device-ID"] = deviceID
+            }
+        })
+    end)
 
     key = nil
 
     if not requestOK then
-        log("REQUEST ERROR: " .. tostring(response))
-        notify("Connection failed.")
+        log("Request error: " .. tostring(response))
         return
     end
 
     if type(response) ~= "table" then
-        log("ERROR: Invalid HTTP response.")
+        log("Invalid HTTP response.")
         return
     end
 
-    local statusCode = tonumber(response.StatusCode or response.Status)
+    local status = tonumber(response.StatusCode or response.Status)
 
-    log("HTTP Status: " .. tostring(statusCode))
+    log("HTTP status: " .. tostring(status))
 
-    if statusCode ~= 200 then
+    if status ~= 200 then
         log("Authentication failed.")
-        notify("Authentication failed: " .. tostring(statusCode))
+        notify("Authentication failed: " .. tostring(status))
         return
     end
 
     if type(response.Body) ~= "string" then
-        log("ERROR: Invalid response body.")
+        log("Missing response body.")
         return
     end
 
@@ -95,24 +97,25 @@ return function(key)
     end)
 
     if not decodeOK or type(data) ~= "table" then
-        log("ERROR: JSON decoding failed.")
+        log("JSON decoding failed.")
         return
     end
 
     if data.valid ~= true then
-        log("ERROR: Authentication rejected.")
+        log("License rejected.")
         return
     end
 
     if type(data.content) ~= "string" or data.content == "" then
-        log("ERROR: Missing script content.")
+        log("Missing script content.")
         return
     end
 
     log("Authentication successful.")
-    log("Returned content length: " .. #data.content)
+    log("Lifetime: " .. tostring(data.lifetime))
+    log("Content length: " .. #data.content)
 
     notify("License verified.")
 
-    -- Content is intentionally not executed in this diagnostic version.
+    -- Keep returned content unexecuted until verified.
 end
