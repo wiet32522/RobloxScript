@@ -1,97 +1,39 @@
+local url = "https://raw.githubusercontent.com/wiet32522/RobloxScript/refs/heads/main/test"
+local key = "YOUR-LICENSE-KEY"
 
-return function(key)
-    local AUTH_URL = "https://voidus-auth.emanuelnistor11.workers.dev/demo"
+print("[Heisenberg] Downloading loader")
 
-    local HttpService = game:GetService("HttpService")
-    local StarterGui = game:GetService("StarterGui")
+local success, source = pcall(function()
+    return game:HttpGet(url)
+end)
 
-    local function log(message)
-        print("[Heisenberg] " .. tostring(message))
-    end
+if not success then
+    warn("[Heisenberg] Download failed:", source)
+    return
+end
 
-    local function notify(message)
-        pcall(function()
-            StarterGui:SetCore("SendNotification", {
-                Title = "Heisenberg",
-                Text = message,
-                Duration = 5
-            })
-        end)
-    end
+print("[Heisenberg] Downloaded:", #source, "bytes")
 
-    log("Starting authentication")
+local compileSuccess, chunk = pcall(loadstring, source)
 
-    -- Validate key
-    if type(key) ~= "string" or key == "" then
-        log("Invalid key argument")
-        notify("Invalid license key.")
-        return
-    end
+if not compileSuccess or type(chunk) ~= "function" then
+    warn("[Heisenberg] Compilation failed:", chunk)
+    return
+end
 
-    -- HTTP backend
-    local backend = request or http_request
+print("[Heisenberg] Compilation successful")
 
-    if type(backend) ~= "function" then
-        log("HTTP backend unavailable")
-        notify("HTTP backend unavailable.")
-        return
-    end
+local runSuccess, entry = pcall(chunk)
 
-    -- Authentication request
-    local requestOK, response = pcall(function()
-        return backend({
-            Url = AUTH_URL,
-            Method = "POST",
-            Headers = {
-                ["Authorization"] = "Bearer " .. key
-            }
-        })
-    end)
+if not runSuccess or type(entry) ~= "function" then
+    warn("[Heisenberg] Loader initialization failed:", entry)
+    return
+end
 
-    if not requestOK or type(response) ~= "table" then
-        log("HTTP request failed")
-        notify("Connection failed.")
-        return
-    end
+print("[Heisenberg] Entry function received")
 
-    -- Status handling
-    local status = tonumber(response.StatusCode or response.Status)
+local authSuccess, authError = pcall(entry, key)
 
-    if status == 401 then
-        log("Invalid or expired license")
-        notify("Invalid or expired license.")
-        return
-    elseif status == 429 then
-        log("Rate limited")
-        notify("Too many attempts. Try again later.")
-        return
-    elseif not status or status < 200 or status >= 300 then
-        log("HTTP error: " .. tostring(status))
-        notify("Authentication server unavailable.")
-        return
-    end
-
-    -- Decode response
-    local decodeOK, data = pcall(function()
-        return HttpService:JSONDecode(response.Body or "")
-    end)
-
-    if not decodeOK or type(data) ~= "table" then
-        log("Invalid JSON response")
-        notify("Invalid server response.")
-        return
-    end
-
-    -- Validate authentication
-    if data.valid ~= true then
-        log("Authentication rejected")
-        notify("Authentication rejected.")
-        return
-    end
-
-    log("License verified successfully")
-    notify("License verified.")
-
-    -- Authenticated response is available in data.
-    -- Keep payload execution separate from authentication.
+if not authSuccess then
+    warn("[Heisenberg] Authentication error:", authError)
 end
