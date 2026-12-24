@@ -1,4 +1,3 @@
-
 return function(key)
     local AUTH_URL = "https://voidus-auth.emanuelnistor11.workers.dev/demo"
 
@@ -98,25 +97,34 @@ return function(key)
         return
     end
 
-    if type(data.content) ~= "string" then
-        warn("[Heisenberg] Missing content field")
+    local code = data.message or data.content
+
+    if type(code) ~= "string" or code == "" then
+        warn("[Heisenberg] Missing code payload")
         notify("Invalid Server Response")
         return
     end
 
-    local url = data.content:match(
-        'HttpGet%(%s*["\'](.-)["\']%s*%)'
-    )
-
-    if not url then
-        warn("[Heisenberg] Could not extract content URL")
-        notify("Invalid Server Response")
+    if type(loadstring) ~= "function" then
+        warn("[Heisenberg] loadstring unavailable")
+        notify("Executor does not support loadstring")
         return
     end
 
-    url = url:gsub("/+$", "")
+    local chunk, compileErr = loadstring(code, "Heisenberg")
 
-    print("[Heisenberg] Authentication successful")
-    print("[Heisenberg] License lifetime:", data.lifetime)
+    if not chunk then
+        warn("[Heisenberg] Compile error:", compileErr)
+        notify("Script Compile Failed")
+        return
+    end
+
+    print("[Heisenberg] Auth OK | lifetime:", data.lifetime, "| expires:", data.expires_at)
     notify("Valid key")
+
+    local runOK, runErr = pcall(chunk)
+
+    if not runOK then
+        warn("[Heisenberg] Runtime error:", runErr)
+    end
 end
