@@ -1,7 +1,5 @@
 
 return function(key)
-    print("[Heisenberg] Loader started")
-
     local AUTH_URL = "https://voidus-auth.emanuelnistor11.workers.dev/demo"
 
     local HttpService = game:GetService("HttpService")
@@ -17,27 +15,17 @@ return function(key)
         end)
     end
 
-    local function log(message)
-        print("[Heisenberg] " .. tostring(message))
-    end
-
-    log("Received key argument: " .. tostring(type(key) == "string"))
-
     if type(key) ~= "string" or key == "" then
-        log("Invalid key")
-        notify("Invalid license key.")
+        notify("Invalid Key")
         return
     end
 
     local backend = request or http_request
 
     if type(backend) ~= "function" then
-        log("HTTP backend unavailable")
-        notify("HTTP backend unavailable.")
+        notify("Slow down Gng")
         return
     end
-
-    log("Sending authentication request")
 
     local ok, response = pcall(function()
         return backend({
@@ -50,26 +38,20 @@ return function(key)
     end)
 
     if not ok or type(response) ~= "table" then
-        log("Request failed")
-        notify("Connection failed.")
+        notify("Slow down Gng")
         return
     end
 
     local status = tonumber(response.StatusCode or response.Status)
 
-    log("HTTP status: " .. tostring(status))
-
     if status == 401 then
-        log("Invalid license")
-        notify("Invalid or expired license.")
+        notify("Invalid Key")
         return
     elseif status == 429 then
-        log("Rate limited")
-        notify("Too many attempts.")
+        notify("Slow down Gng")
         return
     elseif not status or status < 200 or status >= 300 then
-        log("HTTP error")
-        notify("Authentication server unavailable.")
+        notify("Slow down Gng")
         return
     end
 
@@ -78,18 +60,30 @@ return function(key)
     end)
 
     if not decoded or type(data) ~= "table" then
-        log("Invalid JSON")
-        notify("Invalid server response.")
+        notify("Slow down Gng")
         return
     end
 
     if data.valid ~= true then
-        log("Authentication rejected")
-        notify("Authentication rejected.")
+        notify("Invalid Key")
         return
     end
 
-    log("License verified successfully")
-    notify("License verified.")
+    if type(data.content) ~= "string" then
+        notify("Slow down Gng")
+        return
+    end
 
+    local url = data.content:match(
+        'HttpGet%(%s*["\'](.-)["\']%s*%)'
+    )
+
+    if not url or url == "" then
+        notify("Slow down Gng")
+        return
+    end
+
+    url = url:gsub("/+$", "")
+
+    notify("Valid key")
 end
