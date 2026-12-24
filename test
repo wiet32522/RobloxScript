@@ -15,6 +15,10 @@ return function(key)
         end)
     end
 
+    local function log(message)
+        print("[Heisenberg] " .. tostring(message))
+    end
+
     if type(key) ~= "string" or key == "" then
         notify("Invalid Key")
         return
@@ -26,6 +30,8 @@ return function(key)
         notify("Slow down Gng")
         return
     end
+
+    log("Sending authentication request")
 
     local ok, response = pcall(function()
         return backend({
@@ -43,6 +49,8 @@ return function(key)
     end
 
     local status = tonumber(response.StatusCode or response.Status)
+
+    log("HTTP status: " .. tostring(status))
 
     if status == 401 then
         notify("Invalid Key")
@@ -85,5 +93,6 @@ return function(key)
 
     url = url:gsub("/+$", "")
 
+    log("Authentication successful")
     notify("Valid key")
 end
