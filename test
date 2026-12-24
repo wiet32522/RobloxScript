@@ -1,12 +1,21 @@
 return function(key)
+    local DEBUG = true
     local AUTH_URL = "https://voidus-auth.emanuelnistor11.workers.dev/demo"
 
-    local Players = game:GetService("Players")
     local HttpService = game:GetService("HttpService")
     local StarterGui = game:GetService("StarterGui")
 
     local httpRequest = request or http_request
     local compile = loadstring or load
+
+    local function log(...)
+        if not DEBUG then return end
+        local parts = {}
+        for i = 1, select("#", ...) do
+            parts[#parts + 1] = tostring(select(i, ...))
+        end
+        warn("[Heisenberg] " .. table.concat(parts, " "))
+    end
 
     local function notify(message)
         pcall(function()
@@ -57,10 +66,12 @@ return function(key)
 
     if not requestOK or type(response) ~= "table" then
         notify("Connection failed.")
+        log("auth request error", tostring(response))
         return
     end
 
     local status = tonumber(response.StatusCode or response.Status)
+    log("auth status", status, "body len", type(response.Body) == "string" and #response.Body or "nil")
 
     if status == 401 then
         notify("Invalid or expired license.")
@@ -74,6 +85,7 @@ return function(key)
 
     if status ~= 200 then
         notify("Authentication server unavailable.")
+        log("auth body", tostring(response.Body):sub(1, 300))
         return
     end
 
@@ -88,6 +100,7 @@ return function(key)
 
     if not decodeOK or type(data) ~= "table" then
         notify("Invalid server response.")
+        log("decode error", tostring(data))
         return
     end
 
@@ -101,50 +114,75 @@ return function(key)
         return
     end
 
-    -- Pull the bare URL out of loadstring(game:HttpGet("..."))() -- drops quotes,
-    -- the trailing ()(), and anything after it.
+    log("content", data.content)
+
+    -- Strip the loadstring wrapper so we can at least log the real target URL.
     local url = data.content:match(
         'game:HttpGet%(%s*["\'](https?://[^"\']-)["\']%s*%)'
     )
 
     if url then
         url = url:match("^%s*(.-)%s*$")
+        log("target url", url)
+    end
+
+    local FETCH_HEADERS = {
+        ["Accept"] = "*/*",
+        ["User-Agent"] = "Roblox/WinInet",
+        ["Cache-Control"] = "no-cache"
+    }
+
+    local function looksLikeLua(s)
+        if type(s) ~= "string" then return false end
+        local head = s:match("^%s*(.?)")
+        if head == "" then return false end
+        if head == "<" or head == "{" or head == "[" then return false end
+        return true
     end
 
     local function fetchSource(target)
-        if type(game.HttpGet) == "function" then
-            local ok, res = pcall(function()
-                return game:HttpGet(target)
-            end)
-            if ok and type(res) == "string" and res ~= "" then
-                return res
+        local attempts = {
+            function() return game:HttpGetAsync(target) end,
+            function() return game:HttpGet(target) end,
+            function()
+                return httpRequest({ Url = target, Method = "GET", Headers = FETCH_HEADERS })
+            end
+        }
+
+        for index, attempt in ipairs(attempts) do
+            local ok, res = pcall(attempt)
+
+            if not ok then
+                log("fetch", index, "error", tostring(res))
+            elseif type(res) == "table" and type(res.Body) == "string" then
+                log("fetch", index, "status", res.StatusCode or res.Status, "len", #res.Body)
+                if looksLikeLua(res.Body) then
+                    return res.Body
+                end
+                log("non-lua body", res.Body:sub(1, 300))
+            elseif type(res) == "string" then
+                log("fetch", index, "string len", #res)
+                if looksLikeLua(res) then
+                    return res
+                end
+                log("non-lua body", res:sub(1, 300))
+            else
+                log("fetch", index, "bad return", type(res))
             end
         end
-        if type(httpRequest) == "function" then
-            local ok, res = pcall(function()
-                return httpRequest({ Url = target, Method = "GET" })
-            end)
-            if ok and type(res) == "table" and type(res.Body) == "string" then
-                return res.Body
-            end
-            if ok and type(res) == "string" then
-                return res
-            end
-        end
+
         return nil
     end
 
     notify("License verified.")
 
     task.spawn(function()
-        local source
+        local fetched = url and fetchSource(url) or nil
 
-        if url then
-            source = fetchSource(url)
-        end
-
-        -- Fallback: run whatever the server handed back verbatim.
-        if type(source) ~= "string" or source == "" then
+        -- If the CDN gave us nothing usable, run the server's loader verbatim.
+        local source = fetched
+        if not source then
+            log("no usable source, running content verbatim")
             source = data.content
         end
 
@@ -157,18 +195,24 @@ return function(key)
 
         if not chunk then
             notify("Compile error.")
-            warn("[Heisenberg] " .. tostring(compileErr))
+            log("compile error", tostring(compileErr))
             return
         end
 
+        local started = os.clock()
         local runOK, runErr = pcall(chunk)
+        log("chunk finished in", os.clock() - started, "s")
 
         if not runOK then
             notify("Script error.")
-            warn("[Heisenberg] " .. tostring(runErr))
+            log("run error", tostring(runErr))
             return
         end
 
-        notify("Heisenberg loaded.")
+        if not fetched then
+            notify("Loaded (fallback path).")
+        else
+            notify("Heisenberg loaded.")
+        end
     end)
 end
