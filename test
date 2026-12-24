@@ -15,10 +15,6 @@ return function(key)
         end)
     end
 
-    local function log(message)
-        print("[Heisenberg] " .. tostring(message))
-    end
-
     if type(key) ~= "string" or key == "" then
         notify("Invalid Key")
         return
@@ -27,72 +23,73 @@ return function(key)
     local backend = request or http_request
 
     if type(backend) ~= "function" then
-        notify("Slow down Gng")
+        warn("[Heisenberg] HTTP request function unavailable")
+        notify("Request unavailable")
         return
     end
-
-    log("Sending authentication request")
 
     local ok, response = pcall(function()
         return backend({
             Url = AUTH_URL,
             Method = "POST",
             Headers = {
-                ["Authorization"] = "Bearer " .. key
+                ["Authorization"] = "Bearer " .. key,
+                ["Content-Type"] = "application/json"
             }
         })
     end)
 
-    if not ok or type(response) ~= "table" then
-        notify("Slow down Gng")
+    if not ok then
+        warn("[Heisenberg] Request error:", response)
+        notify("Server Error")
+        return
+    end
+
+    if type(response) ~= "table" then
+        warn("[Heisenberg] Unexpected response:", response)
+        notify("Server Error")
         return
     end
 
     local status = tonumber(response.StatusCode or response.Status)
+    local body = response.Body or ""
 
-    log("HTTP status: " .. tostring(status))
+    print("[Heisenberg] Status:", status)
+    print("[Heisenberg] Response:", body)
 
     if status == 401 then
         notify("Invalid Key")
         return
-    elseif status == 429 then
+    end
+
+    if status == 429 then
         notify("Slow down Gng")
         return
-    elseif not status or status < 200 or status >= 300 then
-        notify("Slow down Gng")
+    end
+
+    if not status or status < 200 or status >= 300 then
+        notify("Server Error")
         return
     end
 
     local decoded, data = pcall(function()
-        return HttpService:JSONDecode(response.Body or "")
+        return HttpService:JSONDecode(body)
     end)
 
     if not decoded or type(data) ~= "table" then
-        notify("Slow down Gng")
+        warn("[Heisenberg] Invalid JSON response")
+        notify("Server Error")
         return
     end
 
-    if data.valid ~= true then
+    print("[Heisenberg] Valid field:", data.valid)
+    print("[Heisenberg] Lifetime:", data.lifetime)
+
+    if data.valid == true then
+        notify("Valid key")
+        print("[Heisenberg] Authentication successful")
+    else
         notify("Invalid Key")
-        return
+        warn("[Heisenberg] Server rejected the key")
     end
-
-    if type(data.content) ~= "string" then
-        notify("Slow down Gng")
-        return
-    end
-
-    local url = data.content:match(
-        'HttpGet%(%s*["\'](.-)["\']%s*%)'
-    )
-
-    if not url or url == "" then
-        notify("Slow down Gng")
-        return
-    end
-
-    url = url:gsub("/+$", "")
-
-    log("Authentication successful")
-    notify("Valid key")
 end
