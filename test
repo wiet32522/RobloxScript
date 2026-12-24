@@ -1,4 +1,3 @@
-
 return function(key)
     local AUTH_URL = "https://voidus-auth.emanuelnistor11.workers.dev/demo"
 
@@ -8,6 +7,10 @@ return function(key)
 
     local player = Players.LocalPlayer
     local httpRequest = request or http_request
+
+    local function log(message)
+        print("[Heisenberg Auth] " .. tostring(message))
+    end
 
     local function notify(message)
         pcall(function()
@@ -19,34 +22,37 @@ return function(key)
         end)
     end
 
-    local function fail(message)
-        notify(message)
-        warn("[Heisenberg] " .. message)
-    end
+    log("Authentication function started.")
 
-    -- Validate key
     if type(key) ~= "string" or key == "" then
-        fail("Invalid license key.")
+        log("ERROR: Invalid key.")
+        notify("Invalid license key.")
         return
     end
 
-    -- Check required functions
-    if type(httpRequest) ~= "function" or type(gethwid) ~= "function" then
-        fail("Required functions unavailable.")
+    if not httpRequest then
+        log("ERROR: HTTP request unavailable.")
+        notify("HTTP requests unavailable.")
         return
     end
 
-    -- Get device ID
+    if type(gethwid) ~= "function" then
+        log("ERROR: gethwid unavailable.")
+        notify("Device identification unavailable.")
+        return
+    end
+
     local idOK, deviceID = pcall(gethwid)
 
     if not idOK or type(deviceID) ~= "string" or #deviceID ~= 128 then
-        fail("Device identification failed.")
+        log("ERROR: Invalid device ID.")
+        notify("Device identification failed.")
         return
     end
 
-    notify("Authenticating Heisenberg...")
+    log("Device ID acquired.")
+    log("Sending authentication request...")
 
-    -- Authentication request
     local requestOK, response = pcall(httpRequest, {
         Url = AUTH_URL,
         Method = "POST",
@@ -58,31 +64,29 @@ return function(key)
 
     key = nil
 
-    if not requestOK or type(response) ~= "table" then
-        fail("Connection failed.")
+    if not requestOK then
+        log("REQUEST ERROR: " .. tostring(response))
+        notify("Connection failed.")
+        return
+    end
+
+    if type(response) ~= "table" then
+        log("ERROR: Invalid HTTP response.")
         return
     end
 
     local statusCode = tonumber(response.StatusCode or response.Status)
 
-    if statusCode == 401 then
-        fail("Invalid or expired license.")
-        return
-    end
-
-    if statusCode == 429 then
-        fail("Too many attempts. Try again later.")
-        return
-    end
+    log("HTTP Status: " .. tostring(statusCode))
 
     if statusCode ~= 200 then
-        fail("Authentication server unavailable.")
+        log("Authentication failed.")
+        notify("Authentication failed: " .. tostring(statusCode))
         return
     end
 
-    -- Decode JSON
-    if type(response.Body) ~= "string" or response.Body == "" then
-        fail("Empty server response.")
+    if type(response.Body) ~= "string" then
+        log("ERROR: Invalid response body.")
         return
     end
 
@@ -91,50 +95,24 @@ return function(key)
     end)
 
     if not decodeOK or type(data) ~= "table" then
-        fail("Invalid server response.")
+        log("ERROR: JSON decoding failed.")
         return
     end
 
     if data.valid ~= true then
-        fail("Authentication rejected.")
+        log("ERROR: Authentication rejected.")
         return
     end
 
-    -- Retrieve returned loader
-    local content = data.content
-
-    if type(content) ~= "string" or content == "" then
-        fail("No script returned.")
+    if type(data.content) ~= "string" or data.content == "" then
+        log("ERROR: Missing script content.")
         return
     end
 
-    notify("License verified. Loading Heisenberg...")
+    log("Authentication successful.")
+    log("Returned content length: " .. #data.content)
 
-    task.wait(1)
+    notify("License verified.")
 
-    -- Compile returned content
-    local compileOK, compiled = pcall(function()
-        local fn, compileError = loadstring(content)
-
-        if not fn then
-            error(compileError or "Compilation failed.")
-        end
-
-        return fn
-    end)
-
-    if not compileOK or type(compiled) ~= "function" then
-        fail("Failed to compile Heisenberg.")
-        return
-    end
-
-    notify("Heisenberg loaded. This may take 10+ seconds.")
-
-    -- Execute returned loader
-    local executeOK, executeError = pcall(compiled)
-
-    if not executeOK then
-        warn("[Heisenberg] " .. tostring(executeError))
-        fail("Heisenberg encountered an execution error.")
-    end
+    -- Content is intentionally not executed in this diagnostic version.
 end
