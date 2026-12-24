@@ -1,1 +1,49 @@
+local AUTH_URL = "https://voidus-auth.emanuelnistor11.workers.dev/demo"
+
+local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
+
+local player = Players.LocalPlayer
+local httpRequest = request or http_request
+
+local key = ...
+
+if type(key) ~= "string" or key == "" then
+    return
+end
+
+if not httpRequest or type(gethwid) ~= "function" then
+    return
+end
+
+local success, deviceID = pcall(gethwid)
+
+if not success or type(deviceID) ~= "string" or #deviceID ~= 128 then
+    return
+end
+
+local success, response = pcall(httpRequest, {
+    Url = AUTH_URL,
+    Method = "POST",
+    Headers = {
+        ["Authorization"] = "Bearer " .. key,
+        ["X-Device-ID"] = deviceID
+    }
+})
+
+if not success or type(response) ~= "table" then
+    return
+end
+
+if tonumber(response.StatusCode or response.Status) ~= 200 then
+    return
+end
+
+local decoded, data = pcall(function()
+    return HttpService:JSONDecode(response.Body)
+end)
+
+if not decoded or type(data) ~= "table" or data.valid ~= true then
+    return
+end
 
