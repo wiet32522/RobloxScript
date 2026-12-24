@@ -8,6 +8,9 @@ return function(key)
     local httpRequest = request or http_request
     local compile = loadstring or load
 
+    -- Keep the key; the payload needs it as an argument.
+    local licenseKey = key
+
     local function log(...)
         if not DEBUG then return end
         local parts = {}
@@ -116,14 +119,18 @@ return function(key)
 
     log("content", data.content)
 
-    -- Strip the loadstring wrapper so we can at least log the real target URL.
+    -- Pull the payload URL out of loadstring(game:HttpGet("..."))() — the
+    -- trailing () is dropped on purpose, we call the payload ourselves so the
+    -- license key actually reaches it.
     local url = data.content:match(
         'game:HttpGet%(%s*["\'](https?://[^"\']-)["\']%s*%)'
     )
 
     if url then
         url = url:match("^%s*(.-)%s*$")
-        log("target url", url)
+        log("payload url", url)
+    else
+        log("no URL in content, will run content verbatim")
     end
 
     local FETCH_HEADERS = {
@@ -177,12 +184,10 @@ return function(key)
     notify("License verified.")
 
     task.spawn(function()
-        local fetched = url and fetchSource(url) or nil
+        local source = url and fetchSource(url) or nil
 
-        -- If the CDN gave us nothing usable, run the server's loader verbatim.
-        local source = fetched
         if not source then
-            log("no usable source, running content verbatim")
+            log("no usable source, running content verbatim (key will be passed anyway)")
             source = data.content
         end
 
@@ -200,8 +205,11 @@ return function(key)
         end
 
         local started = os.clock()
-        local runOK, runErr = pcall(chunk)
-        log("chunk finished in", os.clock() - started, "s")
+
+        -- The payload is `return function(key)` — the key goes in as an argument.
+        local runOK, runErr = pcall(chunk, licenseKey)
+
+        log("payload finished in", os.clock() - started, "s")
 
         if not runOK then
             notify("Script error.")
@@ -209,10 +217,6 @@ return function(key)
             return
         end
 
-        if not fetched then
-            notify("Loaded (fallback path).")
-        else
-            notify("Heisenberg loaded.")
-        end
+        notify("Heisenberg loaded.")
     end)
 end
