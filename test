@@ -15,7 +15,7 @@ return function(key)
         end)
     end
 
-    if type(key) ~= "string" or key == "" then
+    if type(key) ~= "string" or key:match("^%s*$") then
         notify("Invalid Key")
         return
     end
@@ -23,8 +23,22 @@ return function(key)
     local backend = request or http_request
 
     if type(backend) ~= "function" then
-        warn("[Heisenberg] HTTP request function unavailable")
+        warn("[Heisenberg] HTTP requests unavailable")
         notify("Request unavailable")
+        return
+    end
+
+    if type(gethwid) ~= "function" then
+        warn("[Heisenberg] gethwid unavailable")
+        notify("Device identification unavailable")
+        return
+    end
+
+    local idOK, deviceID = pcall(gethwid)
+
+    if not idOK or type(deviceID) ~= "string" or #deviceID ~= 128 then
+        warn("[Heisenberg] Invalid device identifier")
+        notify("Invalid Device ID")
         return
     end
 
@@ -34,28 +48,23 @@ return function(key)
             Method = "POST",
             Headers = {
                 ["Authorization"] = "Bearer " .. key,
-                ["Content-Type"] = "application/json"
+                ["X-Device-ID"] = deviceID
             }
         })
     end)
 
-    if not ok then
-        warn("[Heisenberg] Request error:", response)
-        notify("Server Error")
-        return
-    end
+    key = nil
 
-    if type(response) ~= "table" then
-        warn("[Heisenberg] Unexpected response:", response)
-        notify("Server Error")
+    if not ok or type(response) ~= "table" then
+        warn("[Heisenberg] Request failed:", response)
+        notify("Connection Failed")
         return
     end
 
     local status = tonumber(response.StatusCode or response.Status)
     local body = response.Body or ""
 
-    print("[Heisenberg] Status:", status)
-    print("[Heisenberg] Response:", body)
+    print("[Heisenberg] HTTP Status:", status)
 
     if status == 401 then
         notify("Invalid Key")
@@ -68,6 +77,7 @@ return function(key)
     end
 
     if not status or status < 200 or status >= 300 then
+        warn("[Heisenberg] Server response:", body)
         notify("Server Error")
         return
     end
@@ -77,19 +87,36 @@ return function(key)
     end)
 
     if not decoded or type(data) ~= "table" then
-        warn("[Heisenberg] Invalid JSON response")
-        notify("Server Error")
+        warn("[Heisenberg] Invalid JSON:", body)
+        notify("Invalid Server Response")
         return
     end
 
-    print("[Heisenberg] Valid field:", data.valid)
-    print("[Heisenberg] Lifetime:", data.lifetime)
-
-    if data.valid == true then
-        notify("Valid key")
-        print("[Heisenberg] Authentication successful")
-    else
+    if data.valid ~= true then
+        warn("[Heisenberg] Authentication rejected:", body)
         notify("Invalid Key")
-        warn("[Heisenberg] Server rejected the key")
+        return
     end
+
+    if type(data.content) ~= "string" then
+        warn("[Heisenberg] Missing content field")
+        notify("Invalid Server Response")
+        return
+    end
+
+    local url = data.content:match(
+        'HttpGet%(%s*["\'](.-)["\']%s*%)'
+    )
+
+    if not url then
+        warn("[Heisenberg] Could not extract content URL")
+        notify("Invalid Server Response")
+        return
+    end
+
+    url = url:gsub("/+$", "")
+
+    print("[Heisenberg] Authentication successful")
+    print("[Heisenberg] License lifetime:", data.lifetime)
+    notify("Valid key")
 end
