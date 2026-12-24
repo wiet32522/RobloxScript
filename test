@@ -1,1 +1,139 @@
-local _u=(function(v0,v1,v2,v3)local v4={}return function(v5)local v6=v4[v5]if v6==nil then local v7=v3[v5]local v8={}for v9=1,#v7[1] do v8[v9]=v1((v0(v7[1],v9)-v7[2]-v9*v7[3])%256)end v6=v2(v8)v4[v5]=v6 end return v6 end end)(string.byte,string.char,table.concat,{{"\239\219\187\151\122\033\246\214\253\214\176\139\124\090\244\008\252\219\175\085\108\084\040\021\252\204\179\149\112\090\059\022\249\152\120\085\126\086\057\018\236\217\186\085\107\076\061\214\235\204\180\150",167,224},{"\215\152\045\190\054\221\127\024\160\047\198",250,149},{"\196\005\018\067\101\118\163\152\230\250",81,32},{"\157\068\226\109\236\162\060\198\088\240\127\018\186\068\223\115",181,149},{"\028\110\167\230\013\075\116\172\238\024",159,53},{"\234\144\051\207\121\023",210,165},{"\131\224\196\017\161",143,150},{"\055\048\012\203\170\123\074\218\217\199\175",26,212},{"\193\053\147\237\099\189\040\140",246,101},{"\094\212\122\007\154\021\167\036\176\070\196\067\143\064\213\094\227\060\023\147\040\181\046\197\079\215\013\235\109\233\135\251\140\024\150\032\179\053",122,137},{"\001\133\002\119\216\087\201\230\172\022\122\000\092\213\073\175\033\156\006",62,113},{"\150\231\104\208\062\148\001\089\192\049\138\228\011\182\024\139\227\086\172\011\043\228\065\152\017\096\204\051\140\241\095\188",215,100},{"\061\137\197\227\008\053\027\143\181\225\021\070\102\142\188\225\010\072\104\153\195\160\032\068\098\162\184\235\025\057\101\154\190",206,43},{"\099\048\045\017\251\205\182\138\109\090\047\005\168\177\182\158\105\084\049\012\168\204\173\158\113\075\045\200\241\204\173\150\124\081\046\017\237\218",40,224},{"\229\241\224\178\164\136\106\013\024\032\024\242\211\188\094\110\080",181,231},{"\244\047\111\172",104,60},{"\232\105\181\246\074\154\222\060\112\208\018\101\177",90,77},{"\198\065\149\254\073\174\180",44,88},{"\242\009\098\197\024\077\137\205\215\053\114",88,66},{"\122\173\244\068\131",192,70},{"\075\047\067\062\063\040\040\019\013\017\253\234\164\205\215\218\213\188\193\185\092\153\139\138\132\116\106\055",249,247},{"\179\155\086\018\197\127\076\253\191\122\232\202\161\101\036\217\148",180,188},{"\248\079\214\068\184\020\135\229\082\201\040\136\181\071\189\039\141\199\100\239\070\195\046\150\199",51,106},{"\058\022\220\167\019\026\232\179\109\226\204\182\114",36,195},{"\050\182\106\005\166\047\207\090\244\152\036\177\011\213\126\034\189\067\231\044\021\159\068\216\110\004\160\041\149",64,151},{"\174\058\193\063\168\047\087\246\157\023\142\011",225,122},{"\013\218\215\187\165\119\096\052\023\004\217\175\082\091\096\072\019\254\219\182\082\092\069\033\000\204",210,224},{"\014\168\037\133\005\119\231\024\192\071\201\066\166\040\075\242\122\253\111\227\087\209\056",80,117},{"\053\060\115\145\181\193\228\242\015\054\069\085\050\109\187\212\226\249\028\060\075\095\119\164\179\211\236\184\036\049\080\101\125\168\179\204\188",192,26},{"\228\131\082\008\196\104\035\201\126\061\228\140\001\224\174\106\028\196\123\038\145\134\068\235\158\011\013\176\122\031\212\120\045",215,178},{"\224\031\142\228\064\132\223\037\122\217\032\104\125\027\112\180\009\106\189\013\086\173\248\003\170\245\058\161\222\056\141\212\039\131\206",51,82},{"\019\122\155\205\019\070\117\172\142\006\069\111\177\146\020\073\130\098\233\031\078\130\181\236\034\002\130\185\223\022\089\142\192\235\036\081",154,52},{"\225\252\071\121\177\209\008\042\091\150\185\221\206\031\121\165\214\253\046\085\062\177\236\026\069\118\108",88,46},{"\040\137\233\049\137\222\219\079\204\027\111\185\013\087\099\218\070\159\243\061\141",132,81},{"\206\146\134\097\066\011\235\182\144\116\064\013\167\159\170\128\075\218\224\179\095\146\013\048\004\216\174\148\096\059\010\182",156,215},{"\253\164\236\002\253\249\005\251\012\214",126,3},{"\162\104\046\230\156\019\025\206\157",145,187},{"\111\244\169\069\231\113\018\158\057\222\107\249\084\030\217\106\008\149\049\193\020\241\150\046\195\094\190",124,152}});return function(_a)local _b=_u(1)local _c=game:GetService(_u(2))local _d=game:GetService(_u(3))local function _e(_f)pcall(function()_d:SetCore(_u(4),{Title=_u(5),Text=_f,Duration=(-1198+1203)})end)end if type(_a)~=_u(6)or _a:match(_u(7))then _e(_u(8))return end local _g=request or http_request if type(_g)~=_u(9)then warn(_u(10))_e(_u(11))return end if type(gethwid)~=_u(9)then warn(_u(12))_e(_u(13))return end local _h,_i=pcall(gethwid)if not _h or type(_i)~=_u(6)or#_i~=(7048-6920)then warn(_u(14))_e(_u(15))return end local _j,_k=pcall(function()return _g({Url=_b,Method=_u(16),Headers={[_u(17)]=_u(18).._a,[_u(19)]=_i}})end)_a=nil if not _j or type(_k)~=_u(20)then warn(_u(21),_k)_e(_u(22))return end local _l=tonumber(_k.StatusCode or _k.Status)local _m=_k.Body or""print(_u(23),_l)if _l==(6133-5732)then _e(_u(8))return end if _l==(-1447+1876)then _e(_u(24))return end if not _l or _l<(-1688+1888)or _l>=(-7234+7534)then warn(_u(25),_m)_e(_u(26))return end local _n,_o=pcall(function()return _c:JSONDecode(_m)end)if not _n or type(_o)~=_u(20)then warn(_u(27),_m)_e(_u(28))return end if _o.valid~=true then warn(_u(29),_m)_e(_u(8))return end local _p=_o.message or _o.content if type(_p)~=_u(6)or _p==""then warn(_u(30))_e(_u(28))return end if type(loadstring)~=_u(9)then warn(_u(31))_e(_u(32))return end local _q,_r=loadstring(_p,_u(5))if not _q then warn(_u(33),_r)_e(_u(34))return end print(_u(35),_o.lifetime,_u(36),_o.expires_at)_e(_u(37))local _s,_t=pcall(_q)if not _s then warn(_u(38),_t)end end
+
+return function(key)
+    local AUTH_URL = "https://voidus-auth.emanuelnistor11.workers.dev/demo"
+
+    local HttpService = game:GetService("HttpService")
+    local StarterGui = game:GetService("StarterGui")
+
+    local function notify(message)
+        pcall(function()
+            StarterGui:SetCore("SendNotification", {
+                Title = "Heisenberg",
+                Text = message,
+                Duration = 5
+            })
+        end)
+    end
+
+    if type(key) ~= "string" or key:match("^%s*$") then
+        notify("Invalid Key")
+        return
+    end
+
+    local backend = request or http_request
+
+    if type(backend) ~= "function" then
+        warn("[Heisenberg] HTTP requests unavailable")
+        notify("Request unavailable")
+        return
+    end
+
+    if type(gethwid) ~= "function" then
+        warn("[Heisenberg] gethwid unavailable")
+        notify("Device identification unavailable")
+        return
+    end
+
+    local idOK, deviceID = pcall(function()
+        return gethwid()
+    end)
+
+    if not idOK or type(deviceID) ~= "string" or deviceID:match("^%s*$") then
+        warn("[Heisenberg] Invalid device identifier")
+        notify("Device Identification Failed")
+        return
+    end
+
+    print("[Heisenberg] Device ID acquired")
+    print("[Heisenberg] Device ID length:", #deviceID)
+
+    local ok, response = pcall(function()
+        return backend({
+            Url = AUTH_URL,
+            Method = "POST",
+            Headers = {
+                ["Authorization"] = "Bearer " .. key,
+                ["X-Device-ID"] = deviceID
+            }
+        })
+    end)
+
+    key = nil
+
+    if not ok or type(response) ~= "table" then
+        warn("[Heisenberg] Request failed:", response)
+        notify("Connection Failed")
+        return
+    end
+
+    local status = tonumber(response.StatusCode or response.Status)
+    local body = response.Body or ""
+
+    print("[Heisenberg] HTTP Status:", status)
+
+    if status == 401 then
+        notify("Invalid Key")
+        return
+    end
+
+    if status == 429 then
+        notify("Slow down Gng")
+        return
+    end
+
+    if not status or status < 200 or status >= 300 then
+        warn("[Heisenberg] Server response:", body)
+        notify("Server Error")
+        return
+    end
+
+    local decoded, data = pcall(function()
+        return HttpService:JSONDecode(body)
+    end)
+
+    if not decoded or type(data) ~= "table" then
+        warn("[Heisenberg] Invalid JSON:", body)
+        notify("Invalid Server Response")
+        return
+    end
+
+    if data.valid ~= true then
+        warn("[Heisenberg] Authentication rejected:", body)
+        notify("Invalid Key")
+        return
+    end
+
+    local code = data.message or data.content
+
+    if type(code) ~= "string" or code == "" then
+        warn("[Heisenberg] Missing code payload")
+        notify("Invalid Server Response")
+        return
+    end
+
+    if type(loadstring) ~= "function" then
+        warn("[Heisenberg] loadstring unavailable")
+        notify("Executor does not support loadstring")
+        return
+    end
+
+    local chunk, compileErr = loadstring(code, "Heisenberg")
+
+    if not chunk then
+        warn("[Heisenberg] Compile error:", compileErr)
+        notify("Script Compile Failed")
+        return
+    end
+
+    print("[Heisenberg] Authentication successful")
+    print("[Heisenberg] Lifetime:", data.lifetime)
+    print("[Heisenberg] Expires:", data.expires_at)
+
+    notify("Valid key")
+
+    local runOK, runErr = pcall(chunk)
+
+    if not runOK then
+        warn("[Heisenberg] Runtime error:", runErr)
+    end
+end
