@@ -1,8 +1,4 @@
-warn("[Heisenberg] GitHub script loaded!")
-
 return function(key)
-    warn("[Heisenberg] Authentication function started!")
-
     local AUTH_URL = "https://voidus-auth.emanuelnistor11.workers.dev/demo"
 
     local Players = game:GetService("Players")
@@ -12,47 +8,39 @@ return function(key)
     local player = Players.LocalPlayer
     local httpRequest = request or http_request
 
-    local function log(message)
-        warn("[Heisenberg Auth] " .. tostring(message))
-    end
-
     local function notify(message)
         pcall(function()
             StarterGui:SetCore("SendNotification", {
                 Title = "Heisenberg",
                 Text = message,
-                Duration = 6
+                Duration = 5
             })
         end)
     end
 
-    log("Authentication started.")
-
     if type(key) ~= "string" or key == "" then
-        log("Invalid license key.")
         notify("Invalid license key.")
         return
     end
 
     if type(httpRequest) ~= "function" then
-        log("HTTP request unavailable.")
+        notify("HTTP requests unavailable.")
         return
     end
 
     if type(gethwid) ~= "function" then
-        log("gethwid unavailable.")
+        notify("Device identification unavailable.")
         return
     end
 
     local idOK, deviceID = pcall(gethwid)
 
     if not idOK or type(deviceID) ~= "string" or #deviceID ~= 128 then
-        log("Invalid device ID.")
+        notify("Device identification failed.")
         return
     end
 
-    log("Device ID acquired.")
-    log("Sending POST request...")
+    notify("Authenticating Heisenberg...")
 
     local requestOK, response = pcall(function()
         return httpRequest({
@@ -67,28 +55,30 @@ return function(key)
 
     key = nil
 
-    if not requestOK then
-        log("Request error: " .. tostring(response))
-        return
-    end
-
-    if type(response) ~= "table" then
-        log("Invalid HTTP response.")
+    if not requestOK or type(response) ~= "table" then
+        notify("Connection failed.")
         return
     end
 
     local status = tonumber(response.StatusCode or response.Status)
 
-    log("HTTP status: " .. tostring(status))
+    if status == 401 then
+        notify("Invalid or expired license.")
+        return
+    end
+
+    if status == 429 then
+        notify("Too many attempts. Try again later.")
+        return
+    end
 
     if status ~= 200 then
-        log("Authentication failed.")
-        notify("Authentication failed: " .. tostring(status))
+        notify("Authentication server unavailable.")
         return
     end
 
     if type(response.Body) ~= "string" then
-        log("Missing response body.")
+        notify("Invalid server response.")
         return
     end
 
@@ -97,25 +87,23 @@ return function(key)
     end)
 
     if not decodeOK or type(data) ~= "table" then
-        log("JSON decoding failed.")
+        notify("Invalid server response.")
         return
     end
 
     if data.valid ~= true then
-        log("License rejected.")
+        notify("Authentication rejected.")
         return
     end
 
     if type(data.content) ~= "string" or data.content == "" then
-        log("Missing script content.")
+        notify("No script was returned.")
         return
     end
 
-    log("Authentication successful.")
-    log("Lifetime: " .. tostring(data.lifetime))
-    log("Content length: " .. #data.content)
-
     notify("License verified.")
 
-    -- Keep returned content unexecuted until verified.
+    task.wait(1)
+
+    notify("Heisenberg authenticated successfully.")
 end
