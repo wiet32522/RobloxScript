@@ -1,61 +1,88 @@
 return function(key)
-    local DEBUG = true
     local AUTH_URL = "https://voidus-auth.emanuelnistor11.workers.dev/demo"
 
     local HttpService = game:GetService("HttpService")
     local StarterGui = game:GetService("StarterGui")
+    local Players = game:GetService("Players")
 
-    local httpRequest = request or http_request
-    local compile = loadstring or load
-
-    -- Keep the key; the payload needs it as an argument.
     local licenseKey = key
-
-    local function log(...)
-        if not DEBUG then return end
-        local parts = {}
-        for i = 1, select("#", ...) do
-            parts[#parts + 1] = tostring(select(i, ...))
-        end
-        warn("[Heisenberg] " .. table.concat(parts, " "))
-    end
+    local compile = loadstring or load
 
     local function notify(message)
         pcall(function()
             StarterGui:SetCore("SendNotification", {
-                Title = "Heisenberg",
-                Text = message,
-                Duration = 5
+                Title = "Heisenberg", Text = message, Duration = 5
             })
         end)
     end
 
-    if type(key) ~= "string" or key == "" then
-        notify("Invalid license key.")
-        return
+    local function log(...)
+        local parts = {}
+        for i = 1, select("#", ...) do parts[#parts + 1] = tostring(select(i, ...)) end
+        warn("[Heisenberg] " .. table.concat(parts, " "))
     end
 
-    if type(httpRequest) ~= "function" then
-        notify("HTTP requests unavailable.")
-        return
+    -- ---- stable 128-char device ID -------------------------------------
+    local function stableSeed()
+        local ok, clientId = pcall(function()
+            return game:GetService("RbxAnalyticsService"):GetClientId()
+        end)
+        if ok and type(clientId) == "string" and clientId ~= "" then
+            return clientId
+        end
+        local player = Players.LocalPlayer
+        return player and tostring(player.UserId) or "unknown"
     end
 
-    if type(gethwid) ~= "function" then
-        notify("Device identification unavailable.")
-        return
+    local function normalizeId(raw)
+        local cleaned = tostring(raw or ""):gsub("[^%w]", "")
+        if cleaned == "" then cleaned = stableSeed() end
+        while #cleaned < 128 do cleaned = cleaned .. cleaned end
+        return cleaned:sub(1, 128)
     end
 
-    local idOK, deviceID = pcall(gethwid)
+    local realHwid = gethwid
+    local env = type(getgenv) == "function" and getgenv() or _G
 
-    if not idOK or type(deviceID) ~= "string" or #deviceID ~= 128 then
-        notify("Device identification failed.")
-        return
+    env.gethwid = function()
+        local ok, raw = pcall(function() return realHwid() end)
+        if not ok or type(raw) ~= "string" or raw == "" then
+            raw = stableSeed()
+        end
+        return normalizeId(raw)
     end
 
-    notify("Authenticating Heisenberg...")
+    -- ---- HTTP backend shim ---------------------------------------------
+    local function shimRequest(t)
+        local ok, res = pcall(function()
+            return HttpService:RequestAsync({
+                Url = t.Url,
+                Method = t.Method or "GET",
+                Headers = t.Headers,
+                Body = t.Body
+            })
+        end)
+        if not ok or type(res) ~= "table" then
+            return { StatusCode = 0, Body = "" }
+        end
+        return { StatusCode = res.StatusCode, Body = res.Body or "" }
+    end
+
+    local backend = request or http_request
+    if type(backend) ~= "function" then
+        backend = shimRequest
+    end
+
+    env.request = backend
+    env.http_request = backend
+
+    log("hwid len", #gethwid(), "backend", backend == shimRequest and "shim" or "native")
+
+    -- ---- auth -----------------------------------------------------------
+    local deviceID = gethwid()
 
     local requestOK, response = pcall(function()
-        return httpRequest({
+        return backend({
             Url = AUTH_URL,
             Method = "POST",
             Headers = {
@@ -65,155 +92,62 @@ return function(key)
         })
     end)
 
-    key = nil
-
     if not requestOK or type(response) ~= "table" then
         notify("Connection failed.")
-        log("auth request error", tostring(response))
+        log("request error", tostring(response))
         return
     end
 
     local status = tonumber(response.StatusCode or response.Status)
-    log("auth status", status, "body len", type(response.Body) == "string" and #response.Body or "nil")
+    log("auth status", status)
 
-    if status == 401 then
-        notify("Invalid or expired license.")
-        return
-    end
-
-    if status == 429 then
-        notify("Too many attempts. Try again later.")
-        return
-    end
-
-    if status ~= 200 then
-        notify("Authentication server unavailable.")
-        log("auth body", tostring(response.Body):sub(1, 300))
-        return
-    end
-
-    if type(response.Body) ~= "string" then
-        notify("Invalid server response.")
-        return
-    end
+    if status == 401 then notify("Invalid or expired license.") return end
+    if status == 429 then notify("Too many attempts. Try again later.") return end
+    if status ~= 200 then notify("Authentication server unavailable.") return end
 
     local decodeOK, data = pcall(function()
-        return HttpService:JSONDecode(response.Body)
+        return HttpService:JSONDecode(tostring(response.Body))
     end)
 
-    if not decodeOK or type(data) ~= "table" then
-        notify("Invalid server response.")
-        log("decode error", tostring(data))
-        return
-    end
-
-    if data.valid ~= true then
+    if not decodeOK or type(data) ~= "table" or data.valid ~= true then
         notify("Authentication rejected.")
+        log("decode", tostring(data))
         return
     end
 
-    if type(data.content) ~= "string" or data.content == "" then
-        notify("No script was returned.")
-        return
-    end
-
-    log("content", data.content)
-
-    -- Pull the payload URL out of loadstring(game:HttpGet("..."))() — the
-    -- trailing () is dropped on purpose, we call the payload ourselves so the
-    -- license key actually reaches it.
-    local url = data.content:match(
-        'game:HttpGet%(%s*["\'](https?://[^"\']-)["\']%s*%)'
-    )
-
-    if url then
-        url = url:match("^%s*(.-)%s*$")
-        log("payload url", url)
-    else
-        log("no URL in content, will run content verbatim")
-    end
-
-    local FETCH_HEADERS = {
-        ["Accept"] = "*/*",
-        ["User-Agent"] = "Roblox/WinInet",
-        ["Cache-Control"] = "no-cache"
-    }
-
-    local function looksLikeLua(s)
-        if type(s) ~= "string" then return false end
-        local head = s:match("^%s*(.?)")
-        if head == "" then return false end
-        if head == "<" or head == "{" or head == "[" then return false end
-        return true
-    end
-
-    local function fetchSource(target)
-        local attempts = {
-            function() return game:HttpGetAsync(target) end,
-            function() return game:HttpGet(target) end,
-            function()
-                return httpRequest({ Url = target, Method = "GET", Headers = FETCH_HEADERS })
-            end
-        }
-
-        for index, attempt in ipairs(attempts) do
-            local ok, res = pcall(attempt)
-
-            if not ok then
-                log("fetch", index, "error", tostring(res))
-            elseif type(res) == "table" and type(res.Body) == "string" then
-                log("fetch", index, "status", res.StatusCode or res.Status, "len", #res.Body)
-                if looksLikeLua(res.Body) then
-                    return res.Body
-                end
-                log("non-lua body", res.Body:sub(1, 300))
-            elseif type(res) == "string" then
-                log("fetch", index, "string len", #res)
-                if looksLikeLua(res) then
-                    return res
-                end
-                log("non-lua body", res:sub(1, 300))
-            else
-                log("fetch", index, "bad return", type(res))
-            end
-        end
-
-        return nil
-    end
+    local url = data.content:match('game:HttpGet%(%s*["\'](https?://[^"\']-)["\']%s*%)')
+    local source = url and url:match("^%s*(.-)%s*$")
 
     notify("License verified.")
 
     task.spawn(function()
-        local source = url and fetchSource(url) or nil
+        local body
 
-        if not source then
-            log("no usable source, running content verbatim (key will be passed anyway)")
-            source = data.content
+        if source then
+            local ok, fetched = pcall(function()
+                return game:HttpGetAsync(source)
+            end)
+            if ok and type(fetched) == "string" and #fetched > 20 then
+                body = fetched
+            end
         end
 
-        if type(compile) ~= "function" then
-            notify("No compiler available.")
-            return
+        if not body then
+            log("fetch failed, running content verbatim")
+            body = data.content
         end
 
-        local chunk, compileErr = compile(source)
-
+        local chunk, err = compile(body)
         if not chunk then
             notify("Compile error.")
-            log("compile error", tostring(compileErr))
+            log("compile", tostring(err))
             return
         end
 
-        local started = os.clock()
-
-        -- The payload is `return function(key)` — the key goes in as an argument.
-        local runOK, runErr = pcall(chunk, licenseKey)
-
-        log("payload finished in", os.clock() - started, "s")
-
-        if not runOK then
+        local ranOK, runErr = pcall(chunk, licenseKey)
+        if not ranOK then
             notify("Script error.")
-            log("run error", tostring(runErr))
+            log("run", tostring(runErr))
             return
         end
 
