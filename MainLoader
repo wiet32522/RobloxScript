@@ -9,6 +9,7 @@ local games = {
     [127077458902864] = "https://cdn.luaprotect.dev/u/9f3a12/JoZU01Cfta7rdvCT",
     [138940708178498] = "https://cdn.luaprotect.dev/u/9f3a12/JoZU01Cfta7rdvCT",
     [103217939225558] = "https://cdn.luaprotect.dev/u/9f3a12/JoZU01Cfta7rdvCT", -- Baddies
+    [88323040672117] = "https://cdn.luaprotect.dev/u/9f3a12/yEjqPZpQx42ZQTOp", -- divaz
     [79393329652220] = "https://cdn.luaprotect.dev/u/9f3a12/6Jr5mZT_WrEtlUIS" -- Defusal
 }
 
