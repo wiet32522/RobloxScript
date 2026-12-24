@@ -92,7 +92,9 @@ return function(key)
         return
     end
 
-    if type(data.content) ~= "string" or data.content == "" then
+    local content = data.content
+
+    if type(content) ~= "string" or content == "" then
         notify("No script was returned by the server.")
         return
     end
@@ -101,7 +103,9 @@ return function(key)
 
     task.wait(1)
 
-    local compileOK, compiled = pcall(loadstring, data.content)
+    local compileOK, compiled = pcall(function()
+        return loadstring(content)
+    end)
 
     if not compileOK or type(compiled) ~= "function" then
         notify("Failed to compile Heisenberg.")
@@ -110,9 +114,10 @@ return function(key)
 
     notify("Heisenberg loaded. This may take 10+ seconds.")
 
-    local executeOK = pcall(compiled)
+    local executeOK, executeError = pcall(compiled)
 
     if not executeOK then
+        warn("[Heisenberg] Execution error:", executeError)
         notify("Heisenberg encountered an execution error.")
     end
 end
