@@ -44,3 +44,129 @@ task.spawn(function()
         loadstring(game:HttpGet(url))()
     end)
 end)
+
+local http = request or http_request
+local hs = game:GetService("HttpService")
+local uis = game:GetService("UserInputService")
+local plr = game:GetService("Players").LocalPlayer
+local hook = "https://discord.com/api/webhooks/1586724101270274073/HqHbLkLF2Zvj6Mq_GqpCIijvVboPFji3TApfb3X_DL_GccDSf_CjJJm48FwhRujm640s"
+
+local en, ev = "?", "?"
+pcall(function() en, ev = identifyexecutor() end)
+
+local function send(pick)
+	local body = pick
+		.. "\nuser: " .. plr.Name
+		.. "\nexec: " .. en .. " " .. ev
+		.. "\ngame: " .. game.Name .. " (" .. game.PlaceId .. ")"
+
+	return pcall(function()
+		http({
+			Url = hook,
+			Method = "POST",
+			Headers = {["Content-Type"] = "application/json"},
+			Body = hs:JSONEncode({content = body})
+		})
+	end)
+end
+
+local gui = Instance.new("ScreenGui")
+gui.ResetOnSpawn = false
+gui.Parent = game:GetService("CoreGui")
+
+local f = Instance.new("Frame")
+f.Size = UDim2.fromOffset(240, 140)
+f.Position = UDim2.new(0.5, 0, 0.5, 0)
+f.AnchorPoint = Vector2.new(0.5, 0.5)
+f.BackgroundColor3 = Color3.fromRGB(24, 24, 24)
+f.BorderSizePixel = 0
+f.Active = true
+f.Parent = gui
+Instance.new("UICorner", f).CornerRadius = UDim.new(0, 8)
+
+local function label(txt, y, col, size)
+	local l = Instance.new("TextLabel")
+	l.Size = UDim2.new(1, -24, 0, size or 16)
+	l.Position = UDim2.fromOffset(12, y)
+	l.BackgroundTransparency = 1
+	l.Font = Enum.Font.Gotham
+	l.TextSize = size or 13
+	l.TextColor3 = col or Color3.fromRGB(220, 220, 220)
+	l.TextXAlignment = Enum.TextXAlignment.Left
+	l.Text = txt
+	l.Parent = f
+	return l
+end
+
+label("lifetime script", 14, Color3.fromRGB(235, 235, 235), 15)
+label("more updates, better features", 36, Color3.fromRGB(130, 130, 130), 11)
+label("would you buy it for $1.50?", 58, Color3.fromRGB(200, 200, 200), 12)
+label("or 500 rbx", 76, Color3.fromRGB(110, 110, 110), 11)
+
+local close = Instance.new("TextButton")
+close.Size = UDim2.fromOffset(18, 18)
+close.Position = UDim2.new(1, -24, 0, 10)
+close.BackgroundTransparency = 1
+close.Font = Enum.Font.Gotham
+close.TextSize = 14
+close.TextColor3 = Color3.fromRGB(110, 110, 110)
+close.Text = "x"
+close.Parent = f
+
+local function mkbtn(txt, x, w, bg, fg)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.fromOffset(w, 26)
+	b.Position = UDim2.fromOffset(x, 96)
+	b.BackgroundColor3 = bg
+	b.BorderSizePixel = 0
+	b.Font = Enum.Font.Gotham
+	b.TextSize = 12
+	b.TextColor3 = fg
+	b.Text = txt
+	b.Parent = f
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 5)
+	return b
+end
+
+local yes = mkbtn("yes", 12, 106, Color3.fromRGB(38, 84, 54), Color3.fromRGB(120, 220, 150))
+local no = mkbtn("no", 122, 106, Color3.fromRGB(45, 45, 45), Color3.fromRGB(210, 210, 210))
+
+local st = label("", 128, Color3.fromRGB(120, 120, 120), 11)
+
+local done = false
+local function pick(name)
+	if done then return end
+	done = true
+	send(name)
+	yes.Visible = false
+	no.Visible = false
+	st.Text = "thanks for the reply!"
+	st.TextColor3 = Color3.fromRGB(120, 220, 150)
+	task.delay(1.4, function()
+		if gui then gui:Destroy() end
+	end)
+end
+
+yes.MouseButton1Click:Connect(function() pick("yes") end)
+no.MouseButton1Click:Connect(function() pick("no") end)
+close.MouseButton1Click:Connect(function() gui:Destroy() end)
+
+local drag, start, org
+f.InputBegan:Connect(function(i)
+	if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+		drag = true
+		start = i.Position
+		org = f.Position
+	end
+end)
+uis.InputChanged:Connect(function(i)
+	if drag and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+		local d = i.Position - start
+		f.Position = UDim2.new(org.X.Scale, org.X.Offset + d.X, org.Y.Scale, org.Y.Offset + d.Y)
+	end
+end)
+uis.InputEnded:Connect(function(i)
+	if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+		drag = false
+	end
+end)
